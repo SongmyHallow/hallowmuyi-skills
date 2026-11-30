@@ -7,7 +7,7 @@
 | 技能 | 说明 | 状态 |
 |---|---|---|
 | [`game-feature-teardown`](skills/game-feature-teardown/SKILL.md) | 游戏功能拆解：把单个功能拆成「本体 → 产品分布 → 设计目的 → 本土化魔改 → 方法论 → 证据」六段式暗色 HTML 报告，可同步飞书云文档 | 可用 |
-| `game-knowledge-base` | 游戏产品知识库搭建与维护 | 规划中 |
+| [`game-knowledge-base`](skills/game-knowledge-base/SKILL.md) | 游戏知识库公告维护：抓原文 → 翻译结构化 → 六节体例飞书文档落 `01_版本更新` → 索引 Base 回写并维护时效链 | 可用 |
 
 ## 目录约定
 
@@ -34,6 +34,22 @@ python3 skills/game-feature-teardown/scripts/build_html.py report.md \
   --subtitle "一句话主线" --meta "自走棋;v1.7.1;2026-11-20;13 条证据" \
   --out report.html
 ```
+
+## game-knowledge-base 使用
+
+```bash
+# 1. 公告 spec JSON（标题/meta/结论/关键改动/趋势/逐条中英对照）→ 飞书文档 XML
+python3 skills/game-knowledge-base/scripts/build_announce_doc.py spec.json --out doc.xml
+
+# 2. 自检（标题规范、中英成对、无空表、XML 合法、六节齐）
+python3 skills/game-knowledge-base/scripts/check_announce_doc.py spec.json doc.xml
+
+# 3. 落库（父 token 直接传 01_版本更新 文件夹）
+lark-cli docs +create --doc-format xml --content "@./doc.xml" \
+  --parent-token <01_版本更新 token> --as user --format json
+```
+
+索引回写、时效链与抓取坑见 `references/`（`ingest-workflow.md`、`doc-layout.md`、`index-base.md`、`lark-cli-pitfalls.md`）。
 
 ## 维护
 
