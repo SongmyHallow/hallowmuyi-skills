@@ -51,6 +51,27 @@ lark-cli docs +create --doc-format xml --content "@./doc.xml" \
 
 索引回写、时效链与抓取坑见 `references/`（`ingest-workflow.md`、`doc-layout.md`、`index-base.md`、`lark-cli-pitfalls.md`）。
 
+## 本地安装与同步
+
+技能仓库与运行环境各存一份，**两份必须同源**：
+
+- 仓库 `skills/<name>/` 是唯一编辑源，不要直接改本机副本。
+- 每次改完技能，按「改仓库 → 同步本机 → commit + push」一次做完，不要只改一处。
+- 新增技能时同样要装到本机，否则不会被触发。
+
+```powershell
+# Windows：仓库 → 本机 .user_skills
+Copy-Item -Recurse -Force skills\game-knowledge-base `
+  "$env:LOCALAPPDATA\DoubaoWork\User Data\Profile 3\.doubaowork\agent_mode\workspace\.user_skills"
+
+git add -A; git commit -m "..." ; git push
+```
+
+```bash
+# macOS / Linux
+cp -R skills/game-knowledge-base ~/.doubao/agent_mode/workspace/.user_skills/
+```
+
 ## 维护
 
 - 新增技能：新建 `skills/<name>/SKILL.md`，frontmatter 写 `name` 与 `description`。
