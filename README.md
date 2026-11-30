@@ -8,7 +8,7 @@
 |---|---|---|
 | [`game-feature-teardown`](skills/game-feature-teardown/SKILL.md) | 游戏功能拆解：把单个功能拆成「本体 → 产品分布 → 设计目的 → 本土化魔改 → 方法论 → 证据」六段式暗色 HTML 报告，可同步飞书云文档 | 可用 |
 | [`game-product-biography`](skills/game-product-biography/SKILL.md) | 游戏产品生平：七段式发展史（现状侧写 → 年表 → 关键节点 → 起伏曲线 → 兴衰解剖 → 可迁移教训 → 证据存疑），暗色 HTML + 飞书入库 | 可用 |
-| `game-knowledge-base` | 游戏产品知识库搭建与维护 | 规划中 |
+| [`game-knowledge-base`](skills/game-knowledge-base/SKILL.md) | 游戏知识库公告维护：抓原文 → 翻译结构化 → 六节体例飞书文档落 `01_版本更新` → 索引 Base 回写并维护时效链 | 可用 |
 
 ## 目录约定
 
@@ -50,6 +50,43 @@ python3 skills/game-product-biography/scripts/build_biography.py bio.md \
 # 3. 转飞书可读版（图表换浅色图，节点/年表转原生块）
 python3 skills/game-product-biography/scripts/to_lark_doc.py bio.md \
   --assets ./assets --out _feishu.md
+```
+
+## game-knowledge-base 使用
+
+```bash
+# 1. 公告 spec JSON（标题/meta/结论/关键改动/趋势/逐条中英对照）→ 飞书文档 XML
+python3 skills/game-knowledge-base/scripts/build_announce_doc.py spec.json --out doc.xml
+
+# 2. 自检（标题规范、中英成对、无空表、XML 合法、六节齐）
+python3 skills/game-knowledge-base/scripts/check_announce_doc.py spec.json doc.xml
+
+# 3. 落库（父 token 直接传 01_版本更新 文件夹）
+lark-cli docs +create --doc-format xml --content "@./doc.xml" \
+  --parent-token <01_版本更新 token> --as user --format json
+```
+
+索引回写、时效链与抓取坑见 `references/`（`ingest-workflow.md`、`doc-layout.md`、`index-base.md`、`lark-cli-pitfalls.md`）。
+
+## 本地安装与同步
+
+技能仓库与运行环境各存一份，**两份必须同源**：
+
+- 仓库 `skills/<name>/` 是唯一编辑源，不要直接改本机副本。
+- 每次改完技能，按「改仓库 → 同步本机 → commit + push」一次做完，不要只改一处。
+- 新增技能时同样要装到本机，否则不会被触发。
+
+```powershell
+# Windows：仓库 → 本机 .user_skills
+Copy-Item -Recurse -Force skills\game-knowledge-base `
+  "$env:LOCALAPPDATA\DoubaoWork\User Data\Profile 3\.doubaowork\agent_mode\workspace\.user_skills"
+
+git add -A; git commit -m "..." ; git push
+```
+
+```bash
+# macOS / Linux
+cp -R skills/game-knowledge-base ~/.doubao/agent_mode/workspace/.user_skills/
 ```
 
 ## 维护
