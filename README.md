@@ -9,6 +9,7 @@
 | [`game-feature-teardown`](skills/game-feature-teardown/SKILL.md) | 游戏功能拆解：把单个功能拆成「本体 → 产品分布 → 设计目的 → 本土化魔改 → 方法论 → 证据」六段式暗色 HTML 报告，可同步飞书云文档 | 可用 |
 | [`game-product-biography`](skills/game-product-biography/SKILL.md) | 游戏产品生平：七段式发展史（现状侧写 → 年表 → 关键节点 → 起伏曲线 → 兴衰解剖 → 可迁移教训 → 证据存疑），暗色 HTML + 飞书入库 | 可用 |
 | [`game-knowledge-base`](skills/game-knowledge-base/SKILL.md) | 游戏知识库公告维护：抓原文 → 翻译结构化 → 六节体例飞书文档落 `01_版本更新` → 索引 Base 回写并维护时效链 | 可用 |
+| [`hallowmuyi-blog`](skills/hallowmuyi-blog/SKILL.md) | 个人博客 hallowmuyi.space 维护：指定文本整理成文章发布；游戏书架新增条目、改评分/评价/外链/版本记录、调书架顺序与首页「近期游戏」 | 可用 |
 
 ## 目录约定
 
@@ -67,6 +68,30 @@ lark-cli docs +create --doc-format xml --content "@./doc.xml" \
 ```
 
 索引回写、时效链与抓取坑见 `references/`（`ingest-workflow.md`、`doc-layout.md`、`index-base.md`、`lark-cli-pitfalls.md`）。
+
+## hallowmuyi-blog 使用
+
+```bash
+export BLOG_API_TOKEN=...        # PowerShell: $env:BLOG_API_TOKEN="..."
+
+# 文章：dry-run 校验 → 发布 → 读回
+python3 skills/hallowmuyi-blog/scripts/blog_cli.py posts publish \
+  --file article.md --slug my-article --tags "随笔,技术" --dry-run
+python3 skills/hallowmuyi-blog/scripts/blog_cli.py posts publish \
+  --file article.md --slug my-article --tags "随笔,技术"
+python3 skills/hallowmuyi-blog/scripts/blog_cli.py posts get my-article
+
+# 游戏：新增 → 改评分 → 加外链 → 放首页
+python3 skills/hallowmuyi-blog/scripts/blog_cli.py games add \
+  --slug hades --title "哈迪斯" --cover "https://.../hades.jpg" \
+  --platforms "PC,Switch" --genres "动作,Roguelike"
+python3 skills/hallowmuyi-blog/scripts/blog_cli.py games rate hades 8.7
+python3 skills/hallowmuyi-blog/scripts/blog_cli.py games add-link hades \
+  --title "评测" --url "https://..." --type article
+python3 skills/hallowmuyi-blog/scripts/blog_cli.py layout add-featured hades
+```
+
+接口契约、正文口径、字段与常见坑见 `skills/hallowmuyi-blog/references/`。
 
 ## 本地安装与同步
 
