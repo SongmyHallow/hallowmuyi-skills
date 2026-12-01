@@ -60,8 +60,8 @@ def check_highlights(spec):
 
 def check_changes(spec):
     ch = spec.get("changes", [])
-    if not 5 <= len(ch) <= 20:
-        err("changes 应为 5–20 行，当前 %d" % len(ch))
+    if not 2 <= len(ch) <= 20:
+        err("changes 应为 2–20 行（热修可只有 2–3 行），当前 %d" % len(ch))
     for i, row in enumerate(ch):
         if len(row) != 3:
             err("changes[%d] 应为 3 列，当前 %d" % (i, len(row)))
