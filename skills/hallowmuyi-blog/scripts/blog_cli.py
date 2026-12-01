@@ -6,7 +6,8 @@
   1. 文章：把 Markdown / 纯文本整理成博客文章并发布（posts publish）。
   2. 游戏书架：新增游戏，改评分 / 评价 / 封面 / 外链 / 版本记录 / 书架顺序。
 
-认证：环境变量 BLOG_API_TOKEN（与 Worker secret API_TOKEN 一致），
+认证：优先环境变量 BLOG_API_TOKEN（与 Worker secret API_TOKEN 一致）；
+      没有 token 时可用 BLOG_ADMIN_PASSWORD 走 /api/login 换取 7 天 cookie。
       BLOG_BASE_URL 默认 https://hallowmuyi.space。
 不直接碰 D1 / SQL；所有读写都走 /api/*，默认带乐观锁与 dry-run 支持。
 
@@ -33,6 +34,23 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 DEFAULT_BASE = "https://hallowmuyi.space"
+
+
+def env_or_user(name: str) -> str:
+    """读环境变量；Windows 下再回退到用户环境变量（无需重启父进程）。"""
+    value = os.environ.get(name)
+    if value:
+        return value
+    if os.name != "nt":
+        return ""
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Environment") as key:
+            value, _ = winreg.QueryValueEx(key, name)
+            return str(value or "")
+    except OSError:
+        return ""
 TZ_SHANGHAI = timezone(timedelta(hours=8))
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -218,16 +236,52 @@ class ApiError(Exception):
 
 
 class Api:
-    def __init__(self, base_url: str, token: str, timeout: float = 30):
+    def __init__(self, base_url: str, token: str, timeout: float = 30, password: str = ""):
         self.base_url = base_url.rstrip("/")
         self.token = (token or "").strip()
+        self.password = (password or "").strip()
+        self.cookie = ""
         self.timeout = timeout
 
-    def request(self, method: str, path: str, body=_MISSING, headers=None, auth=True):
-        if auth and not self.token:
+    def login(self, force: bool = False):
+        if self.cookie and not force:
+            return
+        if not self.password:
+            die("缺少 BLOG_ADMIN_PASSWORD，无法登录。", 2)
+        data = json.dumps({"password": self.password}, ensure_ascii=False).encode("utf-8")
+        request = urllib.request.Request(
+            f"{self.base_url}/api/login",
+            data=data,
+            headers={
+                "Accept": "application/json",
+                "Content-Type": "application/json; charset=utf-8",
+                "User-Agent": "hallowmuyi-blog-cli/1.0",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                raw = response.read().decode("utf-8", "replace")
+                set_cookie = response.headers.get("Set-Cookie", "")
+        except urllib.error.HTTPError as exc:
+            raw = exc.read().decode("utf-8", "replace")
+            payload = json_or_text(raw)
+            message = extract_error(payload) or f"HTTP {exc.code}"
+            if exc.code == 401:
+                raise ApiError(401, f"管理员密码错误：{message}", payload) from None
+            raise ApiError(exc.code, message, payload) from None
+        except urllib.error.URLError as exc:
+            die(f"无法连接 {self.base_url}：{exc.reason}")
+        match = re.search(r"(?:^|[,;]\s*)hm_admin=([^;]+)", set_cookie)
+        if not match:
+            raise ApiError(500, f"登录成功但没有拿到 hm_admin cookie：{set_cookie[:200]}")
+        self.cookie = f"hm_admin={match.group(1)}"
+
+    def request(self, method: str, path: str, body=_MISSING, headers=None, auth=True, _auth_retry=True):
+        if auth and not self.token and not self.password:
             die(
-                "缺少 BLOG_API_TOKEN。先设置环境变量（与服务端 API_TOKEN 一致），"
-                "或在命令后加 --token；不要把 token 写进仓库或输出。",
+                "缺少认证信息：设置 BLOG_API_TOKEN（推荐），"
+                "或设置 BLOG_ADMIN_PASSWORD 让 CLI 登录后台。",
                 2,
             )
         request_headers = {
@@ -239,7 +293,11 @@ class Api:
             data = json.dumps(body, ensure_ascii=False).encode("utf-8")
             request_headers["Content-Type"] = "application/json; charset=utf-8"
         if auth:
-            request_headers["Authorization"] = f"Bearer {self.token}"
+            if self.token:
+                request_headers["Authorization"] = f"Bearer {self.token}"
+            else:
+                self.login()
+                request_headers["Cookie"] = self.cookie
         if headers:
             request_headers.update(headers)
 
@@ -253,6 +311,17 @@ class Api:
             raw = exc.read().decode("utf-8", "replace")
             payload = json_or_text(raw)
             message = extract_error(payload) or f"HTTP {exc.code}"
+            if (
+                exc.code == 401
+                and auth
+                and self.password
+                and not self.token
+                and _auth_retry
+            ):
+                self.login(force=True)
+                return self.request(
+                    method, path, body=body, headers=headers, auth=auth, _auth_retry=False
+                )
             raise ApiError(exc.code, message, payload) from None
         except urllib.error.URLError as exc:
             die(f"无法连接 {self.base_url}：{exc.reason}")
@@ -265,8 +334,8 @@ class Api:
 def api_error_text(exc: ApiError) -> str:
     if exc.status == 401:
         return (
-            "认证失败（401）：BLOG_API_TOKEN 无效或未配置。"
-            "请确认它与服务端 API_TOKEN 一致（至少 16 位）。"
+            "认证失败（401）：BLOG_API_TOKEN 无效，或 BLOG_ADMIN_PASSWORD 登录失败。"
+            "请确认 token 与服务端 API_TOKEN 一致，或管理员密码正确。"
         )
     if exc.status == 409:
         version = ""
@@ -1288,8 +1357,10 @@ def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--base-url", default=os.environ.get("BLOG_BASE_URL") or DEFAULT_BASE,
                         help="站点地址，默认 https://hallowmuyi.space（或 BLOG_BASE_URL）")
-    common.add_argument("--token", default=os.environ.get("BLOG_API_TOKEN") or "",
+    common.add_argument("--token", default=env_or_user("BLOG_API_TOKEN"),
                         help="管理 token，默认读 BLOG_API_TOKEN")
+    common.add_argument("--password", default=env_or_user("BLOG_ADMIN_PASSWORD"),
+                        help="管理员密码；没有 token 时用它登录后台（默认读 BLOG_ADMIN_PASSWORD）")
     common.add_argument("--json", action="store_true", help="输出原始 JSON")
     common.add_argument("--dry-run", action="store_true", help="只校验不落库")
     common.add_argument("--force", action="store_true", help="跳过 If-Match 乐观锁")
@@ -1298,7 +1369,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         description="hallowmuyi.space 博客内容维护 CLI（文章发布 + 游戏书架）",
-        epilog="先设置 BLOG_API_TOKEN；详见 SKILL.md 与 references/api-contract.md。",
+        epilog="设置 BLOG_API_TOKEN，或用 BLOG_ADMIN_PASSWORD 登录；详见 SKILL.md 与 references/api-contract.md。",
     )
     sub = parser.add_subparsers(dest="resource", required=True)
 
@@ -1508,7 +1579,7 @@ def main(argv=None) -> int:
     if not hasattr(args, "func"):
         parser.print_help()
         return 0
-    api = Api(args.base_url, args.token, timeout=args.timeout)
+    api = Api(args.base_url, args.token, timeout=args.timeout, password=args.password)
     try:
         return args.func(api, args) or 0
     except ApiError as exc:

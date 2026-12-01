@@ -4,12 +4,29 @@
 
 ## 认证
 
+首选脚本 token：
+
 ```
 Authorization: Bearer <API_TOKEN>
 ```
 
 - `API_TOKEN` 是 Worker secret；本地在 `.dev.vars` 的 `API_TOKEN`。
 - 少于 16 位时服务端会忽略该 secret（等同于未配置），表现为 401。
+
+没有 token 时可以用管理员密码换取 7 天 cookie：
+
+```
+POST /api/login
+Content-Type: application/json
+
+{ "password": "<ADMIN_PASSWORD>" }
+
+→ 200 { "ok": true }
+→ Set-Cookie: hm_admin=<exp>.<sig>; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800
+```
+
+后续管理请求带 `Cookie: hm_admin=<exp>.<sig>`，服务端 `isAuthed` 同时接受 Bearer 和该 cookie。CLI 在 `BLOG_API_TOKEN` 为空、`BLOG_ADMIN_PASSWORD` 有值时自动登录；cookie 过期（7 天）或收到 401 时会重新登录一次。
+
 - `/api/schema` 是公开端点，不需要认证。
 - 只读的公开页面（`/blog/`、`/games/`）不需要 token，但本 skill 的 CLI 统一走管理 API 读回，便于拿到 `version`。
 
@@ -124,7 +141,7 @@ CLI 用 `--dry-run`。
 | 状态 | 含义 | 处理 |
 |---|---|---|
 | 400 | 字段校验失败 / slug 已存在 | 按返回的 `error` 修字段；slug 换一个或改走更新 |
-| 401 | token 缺失/错误 | 检查 `BLOG_API_TOKEN`，确认与服务端一致且 ≥16 位 |
+| 401 | token 缺失/错误，或管理员密码错误 | 检查 `BLOG_API_TOKEN`（≥16 位）或 `BLOG_ADMIN_PASSWORD` |
 | 404 | 记录不存在 | 先 `list` / `get` 确认 slug |
 | 409 | 版本冲突 | CLI 自动重读重试一次；数组字段（外链/版本记录）会停止并提示重跑，避免用旧数组覆盖 |
 | 412 | `If-Match` 无效/记录已删 | 重新 GET |

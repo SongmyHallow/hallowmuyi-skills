@@ -129,5 +129,5 @@ python .../blog_cli.py posts delete my-article
 | `无法从中文标题自动生成 slug` | 标题纯中文且没给 `--slug` | 给英文/拼音 slug |
 | `正文为空` | 文件只有 frontmatter/H1 | 检查源文件 |
 | `日期格式应为 YYYY-MM-DD` | 日期写错 | 修正 |
-| `认证失败（401）` | token 错/短 | 检查 `BLOG_API_TOKEN` |
+| `认证失败（401）` | token 错/短，或管理员密码错 | 检查 `BLOG_API_TOKEN` 或 `BLOG_ADMIN_PASSWORD` |
 | `接口错误（400）` | 字段校验失败 | 看返回的 `error`，通常是 title/body/date |

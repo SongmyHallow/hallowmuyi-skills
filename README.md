@@ -72,7 +72,8 @@ lark-cli docs +create --doc-format xml --content "@./doc.xml" \
 ## hallowmuyi-blog 使用
 
 ```bash
-export BLOG_API_TOKEN=...        # PowerShell: $env:BLOG_API_TOKEN="..."
+export BLOG_API_TOKEN=...        # 推荐；PowerShell: $env:BLOG_API_TOKEN="..."
+# 没有 token 时改设 BLOG_ADMIN_PASSWORD，CLI 会登录后台换 7 天 cookie
 
 # 文章：dry-run 校验 → 发布 → 读回
 python3 skills/hallowmuyi-blog/scripts/blog_cli.py posts publish \

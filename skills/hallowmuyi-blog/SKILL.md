@@ -10,13 +10,14 @@ description: 维护个人博客 hallowmuyi.space：把指定文本整理成文�
 1. **文章**：把用户指定的文本（Markdown / 纯文本 / 草稿）整理成文章并发布。
 2. **游戏书架**：新增游戏条目；用自然语言改评分、评价、封面、外链、版本记录、书架顺序。
 
-内容存在 Cloudflare D1，页面请求时读库，**改完即时生效，没有构建/部署步骤**。所有写操作走 `scripts/blog_cli.py`，它封装了 `/api/*`、Bearer 认证、乐观锁和 dry-run。
+内容存在 Cloudflare D1，页面请求时读库，**改完即时生效，没有构建/部署步骤**。所有写操作走 `scripts/blog_cli.py`，它封装了 `/api/*`、Bearer / 管理员 cookie 认证、乐观锁和 dry-run。
 
 ## 0. 先确认环境
 
 ```bash
-# 必需：与服务端 API_TOKEN 一致，至少 16 位
-export BLOG_API_TOKEN=...            # PowerShell: $env:BLOG_API_TOKEN="..."
+# 二选一，优先 token：
+export BLOG_API_TOKEN=...            # 与服务端 API_TOKEN 一致，至少 16 位（PowerShell: $env:BLOG_API_TOKEN="..."）
+export BLOG_ADMIN_PASSWORD=...       # 没有 API_TOKEN 时：管理员密码，CLI 自动登录换 7 天 cookie
 
 # 可选：默认 https://hallowmuyi.space
 export BLOG_BASE_URL=https://hallowmuyi.space
@@ -28,8 +29,9 @@ python <skill-dir>/scripts/blog_cli.py games list
 
 - 下文示例里的 `python .../blog_cli.py` 都指 `<skill-dir>/scripts/blog_cli.py`。
 
-- 缺 token 时 CLI 会直接提示，不要猜、不要用管理员密码代替。
-- **不要把 token 打印到对话里**，也不要写进仓库文件。
+- 有 `BLOG_API_TOKEN` 时走 Bearer；没有时用 `BLOG_ADMIN_PASSWORD` 调 `/api/login`，拿到 `hm_admin` cookie 后复用，扩展性/权限与后台管理员一致。
+- Windows 下设置用户环境变量即可，CLI 会直接读 `HKCU\Environment`，不必重启父进程。
+- **不要把 token / 管理员密码打印到对话里**，也不要写进仓库文件。
 - 本地联调可把 `BLOG_BASE_URL` 指向 `npm run dev` 的地址，token 用 `.dev.vars` 里的 `API_TOKEN`。
 
 ## 1. 发布文章
@@ -146,7 +148,7 @@ python .../blog_cli.py layout remove-featured hades
 - **破坏性操作先 dry-run**：新建/更新/删除都加 `--dry-run` 看校验结果；删除必须用户明确同意。
 - **不要 `--force`**：除非用户明确说「覆盖最新版本」。`--force` 跳过乐观锁，会静默覆盖别人的修改。
 - **不要杜撰**：封面/官网/外链 URL、发售日期、开发商、评分、正文事实都必须有来源；不确定就问。
-- **失败不要绕**：401 → 检查 `BLOG_API_TOKEN`；409 → 重读后重试；400 → 按错误信息修字段，不要换 slug 硬试。
+- **失败不要绕**：401 → 检查 `BLOG_API_TOKEN` 或 `BLOG_ADMIN_PASSWORD`；409 → 重读后重试；400 → 按错误信息修字段，不要换 slug 硬试。
 - **不要改博客仓库源码**来发内容；内容只进 D1。需要改站点样式/接口时另开任务。
 - 发布/编辑后用 `GET` 读回验证，再向用户汇报「已发布」；没执行的操作不要写成已完成。
 
