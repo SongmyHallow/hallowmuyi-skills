@@ -54,6 +54,9 @@ lark-cli drive +update-title --token "<URL>" --title "新标题" --as user
 | 台账 F 列链接指向 `scnomydbegql.feishu.cn` | 旧租户副本；重写成 `https://my.feishu.cn/drive/folder/<新 token>` |
 | `drive +search` 返回好几份同名 | 只认 `my.feishu.cn` 且在 `game-library` 下的；可以用父目录 token 反查 |
 | 目录返回 8 万字节 JSON 灌爆上下文 | 管道给 `ConvertFrom-Json \| Select-Object type,name,token` 只留需要的字段 |
+| 产品目录只返回 200 个文件夹 | `drive files list` 单页上限 200，产品目录已有 252 个，必须按 `next_page_token` 翻页 |
+| `+cells-get` 读整列（250 个带链接单元格）只返回 `output_path` | 结果超 50KB 会写文件而不内联；按 50 行一段读，或直接读 `output_path` 指向的 JSON |
+| 批量写超链接 | `+cells-set --writes` 一次最多 100 个区域；实际按 40 行一批写入更稳，写完必须回读校验 |
 | 批量改名偶发 99991400 | 改名有速率限制，串行 + 退避重试 |
 
 ## 编码
