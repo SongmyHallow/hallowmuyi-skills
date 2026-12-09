@@ -76,6 +76,10 @@ lark-cli docs +create --doc-format xml --content "@./doc.xml" \
 # 1. 三方对账（台账 / 产品文件夹 / 资料索引 Base），只读
 python3 skills/hallowmuyi-game-library/scripts/audit_library.py --out audit.md
 
+# 2. 台账 F 列旧租户超链接批量修复（默认只体检）
+python3 skills/hallowmuyi-game-library/scripts/fix_catelog_links.py
+python3 skills/hallowmuyi-game-library/scripts/fix_catelog_links.py --apply
+
 # Windows 上 lark-cli 不在 PATH 时：
 python skills/hallowmuyi-game-library/scripts/audit_library.py \
   --lark-cli "C:\...\lark-cli.exe" --out audit.md

@@ -20,7 +20,7 @@ description: 维护「hallowmuyi 游戏知识库」（飞书三层结构：libra
 | 长线样板 | folder | `B67tf0BlZlEX8cd2iHxcKMsI6Hf`（【多人竞技/TPS】Deadlock） |
 | 首发样板 | folder | `SE1MfRQLzlTan2do4sJcNXwl6yd`（【ARPG/单机】影之刃零） |
 
-⚠️ 同名副本：`scnomydbegql.feishu.cn` 名下还有一套 `g1-game-library` / `game-library`，是旧租户的，**只认 `my.feishu.cn` 这一套**。台账 F 列里也有大量超链接仍指向旧租户目录（`scnomydbegql.feishu.cn/drive/folder/...`），回填时要写新地址，巡检时顺手修正。
+⚠️ 同名副本：`scnomydbegql.feishu.cn` 名下还有一套 `g1-game-library` / `game-library`，是旧租户的，**只认 `my.feishu.cn` 这一套**。台账 F 列曾经整列指向旧租户（248/250），2026-12-09 已批量修回，新增行仍要写 `my.feishu.cn` 地址，可用 `scripts/fix_catelog_links.py` 定期巡检。
 
 ## 三层，谁回答什么
 
@@ -78,3 +78,4 @@ description: 维护「hallowmuyi 游戏知识库」（飞书三层结构：libra
 - `references/maintain.md` — 月度时效巡检、季度孤儿对账、现有缺口清单、报告模板。
 - `references/lark-cli-playbook.md` — 读写命令速查与已验证的 CLI / PowerShell 坑。
 - `scripts/audit_library.py` — 台账 / 文件夹 / 索引三方对账，输出 Markdown 报告。
+- `scripts/fix_catelog_links.py` — 批量把台账 F 列的旧租户超链接改指 `my.feishu.cn` 同名产品文件夹（默认只体检，`--apply` 才写）。

@@ -48,9 +48,20 @@ python skills/hallowmuyi-game-library/scripts/audit_library.py --out audit.md
 - **索引 336 条，只覆盖 6 个产品**：三角洲行动 132 / 永劫无间 124 / Deadlock 33 / 王者万象棋 22 / 无畏契约 16 / 暗区突围 9；其余 240 多个产品一条记录都没有。类型分布也几乎全是「版本更新」。
 - **「产品」字段只有 6 个选项**：新品类入库前必须先 `+manage-select-options` 加选项。
 - **「现行」普遍多条**：Deadlock 6 条、永劫无间 2、三角洲行动 2、王者万象棋 2、暗区突围 2、无畏契约 1。这是检索最容易出错的地方，月度巡检优先修。
-- **台账 F 列超链接 248/250 指向旧租户** `scnomydbegql.feishu.cn/drive/folder/...`（仅 2 个是 my.feishu.cn），应批量改指新租户下的同名文件夹。
+- **台账 F 列超链接**：2026-12-09 已批量修复，250/250 全部指向 `my.feishu.cn`（原为 248 条指向旧租户 `scnomydbegql.feishu.cn`）。新增行务必用新地址，否则又会漏。
 - **关键产品 10 个，结构与卡片齐全**：脚本检查目录与卡片 0 问题，可作新建档的参照。
 - **纯图片文档**：部分实机截图没有文字层，索引里有记录但检索不到内容，需要补文字说明。
+
+## 台账链接修复
+
+```powershell
+python skills/hallowmuyi-game-library/scripts/fix_catelog_links.py          # 只体检，列出待修清单
+python skills/hallowmuyi-game-library/scripts/fix_catelog_links.py --apply  # 分批写入并回读校验
+```
+
+- 映射依据：A 列「游戏名」与产品文件夹名去 `【…】` 前缀后完全一致；名字对不上就不动，单独列出来人工确认。
+- 只改 F 列的 `rich_text.link`，保留原文字「点击跳转」，其它列不碰；每批 40 行，写完自动回读，残留会打印。
+- 前车之鉴：产品目录已有 252 个子文件夹，`drive files list` 一页只有 200 条，**必须翻页**，否则尾部 50 个产品会被误判"没有文件夹"。
 
 ## 失效管理
 

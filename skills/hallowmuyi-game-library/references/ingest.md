@@ -58,6 +58,8 @@ lark-cli sheets +cells-set --spreadsheet-token NveHs6lBSh06ojtQqijceQGq6mh --she
 [[{"rich_text":[{"type":"link","text":"点击跳转","link":"https://my.feishu.cn/drive/folder/<产品文件夹token>"}]}]]
 ```
 
+链接域名只能是 `my.feishu.cn`。历史上整列出过 248 条指向旧租户 `scnomydbegql.feishu.cn` 的错链，已用 `scripts/fix_catelog_links.py` 批量修好；新行别再把旧地址复制进来。
+
 6. **给索引「产品」字段加选项**：
 
 ```powershell
